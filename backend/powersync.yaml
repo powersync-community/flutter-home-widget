@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://unpkg.com/@powersync/service-schema@latest/json-schema/powersync-config.json
+
+port: !env PS_PORT
+
+# Source database to replicate
+replication:
+  connections:
+    - type: postgresql
+      uri: postgresql://postgres:postgres@pg-db:5432/postgres
+      sslmode: disable
+
+# Sync bucket storage connection settings
+storage:
+  type: postgresql
+  uri: postgresql://postgres:postgres@pg-db:5432/postgres
+  sslmode: disable 
+
+sync_rules:
+  content: |
+    bucket_definitions:
+      global:
+        data:
+          - SELECT * FROM lists
+          - SELECT * FROM todos
+
+# Client (application end user) authentication settings
+client_auth:
+  jwks:
+    keys:
+        - kty: RSA
+          e: AQAB
+          n: rUCu2m2oPU78bfMRL1k5sTspVFguRPnsNYCduIohr8Swk6b15nKmKFdRwya85T0SF2DBa_s8r3KvJz4nfebMvSGXzFLYDU4T8GRihDBB8ioz1UsaWjvNLoMPCX-y2LNtPxzAMiOE8wgmKbU6AlaGiz2GQfJaoRX9ODHN8idkFT5SneB8127IVjbXOYSJ1uVc2tCXBFgyzQNgjO7WlMzFQWEn79vpigm6q-g63RtC6tNsfNuk3gVo6dYpCKHlhj302HIg6wz1w54hyCaCIBgmqz7C41ga50hmIynYRD7FWwkuvDyvxjyA2Tfv8Z2ggVsUQPqGVXwvle5z_hkP32wraw
+          alg: RS256
+          kid: powersync-dev
+
+  audience: ["powersync-dev", "powersync"]

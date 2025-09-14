@@ -1,0 +1,74 @@
+services:
+  powersync:
+    container_name: powersync_demo
+    restart: unless-stopped
+    image: journeyapps/powersync-service:latest
+    volumes:
+      - ./powersync.yaml:/app/powersync.yaml
+    environment:
+      PS_PORT: ${PS_PORT}
+    ports:
+      - ${PS_PORT}:${PS_PORT}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:${PS_PORT}/probes/liveness').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 1s
+      retries: 15
+
+  demo-backend:
+    build:
+      context: https://github.com/powersync-ja/powersync-nodejs-backend-todolist-demo.git
+    environment:
+      DATABASE_TYPE: postgres
+      DATABASE_URI: postgresql://postgres:postgres@pg-db:5432/postgres
+      # From the PowerSync service name
+      # This is just used to populate the JWT audience
+      POWERSYNC_URL: powersync-dev
+
+      POWERSYNC_PUBLIC_KEY: ${BACKEND_JWKS_PUBLIC_KEY}
+      POWERSYNC_PRIVATE_KEY: ${BACKEND_JWKS_PRIVATE_KEY}
+
+      JWT_ISSUER: powersync-dev
+
+      PORT: ${BACKEND_PORT}
+    ports:
+      - ${BACKEND_PORT}:${BACKEND_PORT}
+
+  # Source database
+  pg-db:
+    image: postgres:latest
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${PG_DATABASE_USER}
+      - POSTGRES_DB=${PG_DATABASE_NAME}
+      - POSTGRES_PASSWORD=${PG_DATABASE_PASSWORD}
+      - PGPORT=${PG_DATABASE_PORT}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./pg-init:/docker-entrypoint-initdb.d
+    ports:
+      - ${PG_DATABASE_PORT}:${PG_DATABASE_PORT}
+    command:
+      [
+        "postgres",
+        "-c",
+        "wal_level=logical",
+      ]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${PG_DATABASE_USER} -d ${PG_DATABASE_NAME}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pg_data:
